@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>New Year’s Eve 2027 — Live Countdown</title>
+  <meta name="description" content="A refined live countdown to New Year's Day 2027 with global timezones, interactive fireworks, synthesized Web Audio chimes, year progress tracking, and a midnight finale preview." />
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --nye-bg-deep: #070a14;
+      --nye-bg-mid: #0f162b;
+      --nye-surface: rgba(16, 22, 40, 0.62);
+      --nye-surface-strong: rgba(14, 19, 36, 0.88);
+      --nye-border: rgba(243, 213, 141, 0.18);
+      --nye-border-subtle: rgba(247, 244, 236, 0.10);
+      --nye-gold: #f3d58d;
+      --nye-gold-deep: #d4a64a;
+      --nye-ivory: #f7f4ec;
+      --nye-muted: #a9b3c7;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background:
+        radial-gradient(ellipse 90% 60% at 50% 0%, rgba(36, 52, 92, 0.55) 0%, rgba(12, 18, 35, 0.2) 55%, transparent 100%),
+        radial-gradient(ellipse 70% 45% at 50% 100%, rgba(196, 152, 68, 0.12) 0%, transparent 70%),
+        linear-gradient(180deg, #090d1b 0%, #070a14 55%, #05070e 100%);
+      color: var(--nye-ivory);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-editorial {
+      font-family: Georgia, "Times New Roman", "Palatino Linotype", Palatino, serif;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    #sky-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 0;
+      cursor: crosshair;
+      touch-action: manipulation;
+    }
+
+    .app-layer {
+      position: relative;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .glass-panel {
+      background: var(--nye-surface);
+      border: 1px solid var(--nye-border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.42),
+        inset 0 1px 0 rgba(255, 248, 224, 0.08);
+    }
+
+    .digit-tile {
+      background:
+        linear-gradient(180deg, rgba(255, 250, 235, 0.07) 0%, rgba(255, 250, 235, 0.015) 49.5%, rgba(0, 0, 0, 0.28) 50%, rgba(16, 22, 40, 0.65) 100%);
+      border: 1px solid rgba(243, 213, 141, 0.20);
+      box-shadow:
+        0 18px 36px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 248, 224, 0.12),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .digit-tile::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 50%;
+      height: 1px;
+      background: rgba(243, 213, 141, 0.14);
+      pointer-events: none;
+    }
+
+    .digit-value {
+      display: inline-block;
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+    }
+
+    .digit-bump {
+      animation: digitBump 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes digitBump {
+      0% { transform: translateY(-6px) scale(1.03); opacity: 0.6; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+
+    .btn-champagne {
+      background: linear-gradient(180deg, #f5dba0 0%, #dfb861 100%);
+      color: #12151f;
+      border: 1px solid rgba(255, 244, 212, 0.55);
+      box-shadow: 0 8px 24px rgba(212, 166, 74, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      transition: transform 150ms ease, filter 150ms ease, box-shadow 150ms ease;
+    }
+
+    .btn-champagne:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+      box-shadow: 0 12px 28px rgba(212, 166, 74, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    }
+
+    .btn-champagne:active {
+      transform: translateY(0);
+    }
+
+    .btn-ghost {
+      background: rgba(16, 22, 40, 0.55);
+      color: var(--nye-ivory);
+      border: 1px solid rgba(247, 244, 236, 0.16);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+    }
+
+    .btn-ghost:hover {
+      background: rgba(28, 37, 64, 0.72);
+      border-color: rgba(243, 213, 141, 0.4);
+      color: var(--nye-gold);
+    }
+
+    .btn-ghost.is-active {
+      background: rgba(243, 213, 141, 0.16);
+      border-color: rgba(243, 213, 141, 0.55);
+      color: var(--nye-gold);
+    }
+
+    .tz-select {
+      background: rgba(16, 22, 40, 0.68);
+      color: var(--nye-ivory);
+      border: 1px solid rgba(243, 213, 141, 0.24);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      outline: none;
+      transition: border-color 150ms ease;
+    }
+
+    .tz-select:focus,
+    .tz-select:hover {
+      border-color: rgba(243, 213, 141, 0.6);
+    }
+
+    .tz-select option {
+      background: #0e1426;
+      color: #f7f4ec;
+    }
+
+    .progress-track {
+      background: rgba(247, 244, 236, 0.08);
+      border: 1px solid rgba(243, 213, 141, 0.16);
+    }
+
+    .progress-fill {
+      background: linear-gradient(90deg, #b88a35 0%, #e6be6a 60%, #fae4b0 100%);
+      box-shadow: 0 0 18px rgba(243, 213, 141, 0.35);
+      transition: width 400ms ease;
+    }
+
+    .finale-pulse {
+      animation: finalePulse 1s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes finalePulse {
+      0% { transform: scale(1.26); opacity: 0.35; }
+      30% { transform: scale(0.98); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .celebration-banner {
+      animation: bannerReveal 700ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes bannerReveal {
+      0% { transform: translateY(18px) scale(0.94); opacity: 0; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+
+    .drawer-backdrop {
+      background: rgba(4, 6, 14, 0.62);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+
+    .toast-msg {
+      animation: toastIn 220ms ease-out;
+    }
+
+    @keyframes toastIn {
+      0% { transform: translateY(8px); opacity: 0; }
+      100% { transform: translateY(0); opacity: 1; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .digit-bump, .finale-pulse, .celebration-banner {
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="sky-canvas" aria-label="Interactive night sky fireworks canvas. Click anywhere to launch fireworks."></canvas>
+
+  <div class="app-layer min-h-screen flex flex-col justify-between px-4 sm:px-8 py-5 sm:py-7 max-w-5xl mx-auto">
+    <!-- Top Header & Controls -->
+    <header class="flex flex-wrap items-center justify-between gap-3">
+      <div class="interactive flex items-center gap-2.5">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-[#f3d58d] shadow-[0_0_12px_rgba(243,213,141,0.75)]" aria-hidden="true"></span>
+        <span class="text-xs sm:text-sm tracking-[0.22em] uppercase text-[#e9d9b4] font-medium">
+          Countdown to 2027
+        </span>
+      </div>
+
+      <div class="interactive flex flex-wrap items-center gap-2">
+        <label for="timezone-select" class="sr-only">Select timezone</label>
+        <select id="timezone-select" class="tz-select text-xs sm:text-sm rounded-full px-3.5 py-2 pr-8 cursor-pointer max-w-[210px] sm:max-w-none truncate">
+          <option value="local">Local Time</option>
+          <option value="America/Toronto">Toronto / New York (EST)</option>
+          <option value="America/Vancouver">Vancouver / LA (PST)</option>
+          <option value="America/Chicago">Chicago / Winnipeg (CST)</option>
+          <option value="Europe/London">London (GMT)</option>
+          <option value="Europe/Paris">Paris / Berlin (CET)</option>
+          <option value="Asia/Tokyo">Tokyo (JST)</option>
+          <option value="Australia/Sydney">Sydney (AEDT)</option>
+          <option value="Pacific/Auckland">Auckland (NZDT)</option>
+          <option value="Pacific/Honolulu">Honolulu (HST)</option>
+        </select>
+
+        <button id="sound-toggle" type="button" class="btn-ghost text-xs sm:text-sm rounded-full px-3.5 py-2 flex items-center gap-1.5 cursor-pointer" aria-pressed="false" title="Toggle synthesized audio">
+          <span id="sound-icon" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>
+          </span>
+          <span id="sound-label">Sound Off</span>
+        </button>
+
+        <button id="wishes-btn" type="button" class="btn-ghost text-xs sm:text-sm rounded-full px-3.5 py-2 flex items-center gap-1.5 cursor-pointer" title="Open 2027 wishes list">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+          <span>Wishes <span id="wishes-count" class="text-[#f3d58d] tabular-nums"></span></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Centerpiece -->
+    <main class="my-auto py-8 sm:py-12 flex flex-col items-center text-center">
+      <!-- Live Countdown Mode -->
+      <section id="countdown-stage" class="w-full flex flex-col items-center">
+        <p id="target-subtitle" class="text-xs sm:text-sm tracking-[0.26em] uppercase text-[#b4bccd] mb-3">
+          Midnight · January 1, 2027
+        </p>
+
+        <h1 class="font-editorial text-4xl sm:text-6xl md:text-7xl font-normal tracking-[-0.02em] text-[#f7f4ec] leading-[1.08] mb-3">
+          New Year’s Eve <span class="text-[#f3d58d]">2027</span>
+        </h1>
+
+        <p id="status-line" class="text-sm sm:text-base text-[#c4ccdc] max-w-md mb-8 sm:mb-10">
+          Every second brings us closer. Click anywhere in the sky to launch fireworks.
+        </p>
+
+        <!-- Countdown Digits Grid -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-5 w-full max-w-3xl mb-8 sm:mb-10" role="timer" aria-live="off">
+          <div class="digit-tile rounded-2xl px-4 py-5 sm:px-6 sm:py-7 flex flex-col items-center">
+            <span id="days" class="digit-value tabular-nums text-4xl sm:text-6xl md:text-7xl font-semibold tracking-[-0.03em] text-[#f7f4ec] leading-none">00</span>
+            <span class="mt-2.5 text-[11px] sm:text-xs tracking-[0.24em] uppercase text-[#d8c493]">Days</span>
+          </div>
+
+          <div class="digit-tile rounded-2xl px-4 py-5 sm:px-6 sm:py-7 flex flex-col items-center">
+            <span id="hours" class="digit-value tabular-nums text-4xl sm:text-6xl md:text-7xl font-semibold tracking-[-0.03em] text-[#f7f4ec] leading-none">00</span>
+            <span class="mt-2.5 text-[11px] sm:text-xs tracking-[0.24em] uppercase text-[#d8c493]">Hours</span>
+          </div>
+
+          <div class="digit-tile rounded-2xl px-4 py-5 sm:px-6 sm:py-7 flex flex-col items-center">
+            <span id="minutes" class="digit-value tabular-nums text-4xl sm:text-6xl md:text-7xl font-semibold tracking-[-0.03em] text-[#f7f4ec] leading-none">00</span>
+            <span class="mt-2.5 text-[11px] sm:text-xs tracking-[0.24em] uppercase text-[#d8c493]">Minutes</span>
+          </div>
+
+          <div class="digit-tile rounded-2xl px-4 py-5 sm:px-6 sm:py-7 flex flex-col items-center">
+            <span id="seconds" class="digit-value tabular-nums text-4xl sm:text-6xl md:text-7xl font-semibold tracking-[-0.03em] text-[#f3d58d] leading-none">00</span>
+            <span class="mt-2.5 text-[11px] sm:text-xs tracking-[0.24em] uppercase text-[#d8c493]">Seconds</span>
+          </div>
+        </div>
+
+        <!-- Year Progress Bar -->
+        <div class="interactive glass-panel rounded-2xl w-full max-w-2xl px-5 py-4 sm:px-6 sm:py-4.5 mb-7">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm mb-2.5">
+            <span class="text-[#c4ccdc] tracking-[0.06em]">2026 Year Progress</span>
+            <span id="year-progress-pct" class="font-mono tabular-nums text-[#f3d58d] font-medium">98.00000%</span>
+          </div>
+          <div class="progress-track h-2.5 rounded-full overflow-hidden">
+            <div id="year-progress-fill" class="progress-fill h-full rounded-full" style="width: 98%;"></div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mt-2.5 text-xs text-[#9aa5bb]">
+            <span id="local-clock-readout" class="tabular-nums">—</span>
+            <span id="target-clock-readout" class="tabular-nums">Target: Jan 1, 2027 · 12:00:00 AM</span>
+          </div>
+        </div>
+
+        <!-- Primary Action Buttons -->
+        <div class="interactive flex flex-wrap items-center justify-center gap-3">
+          <button id="preview-btn" type="button" class="btn-champagne rounded-full px-5 py-2.5 text-sm font-semibold flex items-center gap-2 cursor-pointer">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+            <span>Preview Midnight (10s)</span>
+          </button>
+
+          <button id="launch-volley-btn" type="button" class="btn-ghost rounded-full px-5 py-2.5 text-sm font-medium flex items-center gap-2 cursor-pointer">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4"></path><path d="m16.2 7.8 2.9-2.9"></path><path d="M18 12h4"></path><path d="m16.2 16.2 2.9 2.9"></path><path d="M12 18v4"></path><path d="m4.9 19.1 2.9-2.9"></path><path d="M2 12h4"></path><path d="m4.9 4.9 2.9 2.9"></path></svg>
+            <span>Launch Fireworks</span>
+          </button>
+
+          <button id="share-btn" type="button" class="btn-ghost rounded-full px-5 py-2.5 text-sm font-medium flex items-center gap-2 cursor-pointer">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+            <span>Copy Countdown</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Final 10s Preview Overlay -->
+      <section id="preview-stage" class="hidden w-full flex-col items-center justify-center py-6">
+        <p class="text-xs sm:text-sm tracking-[0.28em] uppercase text-[#d8c493] mb-4">
+          Preview · Final Seconds to 2027
+        </p>
+        <div id="finale-number" class="font-editorial tabular-nums text-[9rem] sm:text-[13rem] leading-none font-normal text-[#f3d58d] drop-shadow-[0_0_40px_rgba(243,213,141,0.45)] select-none">
+          10
+        </div>
+        <p class="text-sm text-[#c4ccdc] mt-5 mb-7">
+          Sound on for chimes and finale bursts.
+        </p>
+        <button id="cancel-preview-btn" type="button" class="interactive btn-ghost rounded-full px-5 py-2 text-sm cursor-pointer">
+          Return to Live Countdown
+        </button>
+      </section>
+
+      <!-- Happy New Year Celebration Stage -->
+      <section id="celebration-stage" class="hidden celebration-banner w-full flex-col items-center justify-center py-6">
+        <p id="celebration-kicker" class="text-xs sm:text-sm tracking-[0.3em] uppercase text-[#f3d58d] mb-3">
+          Welcome to the New Year
+        </p>
+        <h2 class="font-editorial text-5xl sm:text-7xl md:text-8xl font-normal tracking-[-0.02em] text-[#f7f4ec] leading-[1.06] mb-4">
+          Happy New Year<br /><span class="text-[#f3d58d]">2027</span>
+        </h2>
+        <p class="text-base sm:text-lg text-[#d2d9e6] max-w-lg mb-8">
+          May the year ahead be bright, bold, and filled with moments worth celebrating.
+        </p>
+        <div class="interactive flex flex-wrap items-center justify-center gap-3">
+          <button id="more-fireworks-btn" type="button" class="btn-champagne rounded-full px-6 py-2.5 text-sm font-semibold cursor-pointer">
+            Grand Finale Volley
+          </button>
+          <button id="back-live-btn" type="button" class="btn-ghost rounded-full px-5 py-2.5 text-sm font-medium cursor-pointer">
+            Back to Live Countdown
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Subtle Footer -->
+    <footer class="flex flex-wrap items-center justify-between gap-2 text-xs text-[#8f9ab2] pt-2 border-t border-[rgba(247,244,236,0.08)]">
+      <span>Click anywhere in the sky for custom fireworks</span>
+      <span id="tz-active-note" class="tabular-nums">Showing local device time</span>
+    </footer>
+  </div>
+
+  <!-- 2027 Wishes Modal Drawer -->
+  <div id="wishes-modal" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 drawer-backdrop" role="dialog" aria-modal="true" aria-labelledby="wishes-title">
+    <div class="glass-panel rounded-2xl w-full max-w-md p-6 relative" style="background: var(--nye-surface-strong);">
+      <div class="flex items-start justify-between gap-4 mb-4">
+        <div>
+          <h2 id="wishes-title" class="font-editorial text-2xl text-[#f7f4ec]">2027 Wishes &amp; Intentions</h2>
+          <p class="text-xs text-[#a9b3c7] mt-1">Saved locally in your browser for when the clock strikes midnight.</p>
+        </div>
+        <button id="close-wishes-btn" type="button" class="text-[#a9b3c7] hover:text-[#f3d58d] p-1 cursor-pointer" aria-label="Close wishes dialog">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+
+      <form id="wish-form" class="flex gap-2 mb-4">
+        <label for="wish-input" class="sr-only">Write a wish for 2027</label>
+        <input id="wish-input" type="text" maxlength="120" placeholder="Add a wish or resolution for 2027…" class="flex-1 rounded-xl bg-[rgba(7,10,20,0.75)] border border-[rgba(243,213,141,0.22)] px-3.5 py-2.5 text-sm text-[#f7f4ec] placeholder-[#7f8aa3] outline-none focus:border-[#f3d58d]" />
+        <button type="submit" class="btn-champagne rounded-xl px-4 py-2.5 text-sm font-semibold cursor-pointer">Add</button>
+      </form>
+
+      <ul id="wishes-list" class="space-y-2 max-h-60 overflow-y-auto pr-1"></ul>
+      <p id="wishes-empty" class="text-xs text-[#8f9ab2] text-center py-5">No wishes yet — add your first intention for 2027.</p>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-40 toast-msg rounded-full px-4 py-2 text-xs font-medium bg-[#141c33] text-[#f3d58d] border border-[rgba(243,213,141,0.35)] shadow-xl"></div>
+
+  <script>
+    (() => {
+      // ----------------------------
+      // DOM References
+      // ----------------------------
+      const canvas = document.getElementById('sky-canvas');
+      const ctx = canvas.getContext('2d');
+
+      const tzSelect = document.getElementById('timezone-select');
+      const soundToggle = document.getElementById('sound-toggle');
+      const soundIcon = document.getElementById('sound-icon');
+      const soundLabel = document.getElementById('sound-label');
+
+      const countdownStage = document.getElementById('countdown-stage');
+      const previewStage = document.getElementById('preview-stage');
+      const celebrationStage = document.getElementById('celebration-stage');
+
+      const daysEl = document.getElementById('days');
+      const hoursEl = document.getElementById('hours');
+      const minutesEl = document.getElementById('minutes');
+      const secondsEl = document.getElementById('seconds');
+
+      const targetSubtitle = document.getElementById('target-subtitle');
+      const statusLine = document.getElementById('status-line');
+      const yearProgressPct = document.getElementById('year-progress-pct');
+      const yearProgressFill = document.getElementById('year-progress-fill');
+      const localClockReadout = document.getElementById('local-clock-readout');
+      const targetClockReadout = document.getElementById('target-clock-readout');
+      const tzActiveNote = document.getElementById('tz-active-note');
+
+      const previewBtn = document.getElementById('preview-btn');
+      const cancelPreviewBtn = document.getElementById('cancel-preview-btn');
+      const launchVolleyBtn = document.getElementById('launch-volley-btn');
+      const shareBtn = document.getElementById('share-btn');
+      const finaleNumber = document.getElementById('finale-number');
+      const celebrationKicker = document.getElementById('celebration-kicker');
+      const moreFireworksBtn = document.getElementById('more-fireworks-btn');
+      const backLiveBtn = document.getElementById('back-live-btn');
+
+      const wishesBtn = document.getElementById('wishes-btn');
+      const wishesModal = document.getElementById('wishes-modal');
+      const closeWishesBtn = document.getElementById('close-wishes-btn');
+      const wishForm = document.getElementById('wish-form');
+      const wishInput = document.getElementById('wish-input');
+      const wishesList = document.getElementById('wishes-list');
+      const wishesEmpty = document.getElementById('wishes-empty');
+      const wishesCount = document.getElementById('wishes-count');
+      const toastEl = document.getElementById('toast');
+
+      // ----------------------------
+      // State
+      // ----------------------------
+      const detectedTZ = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+      let activeTZ = 'local';
+      let mode = 'live'; // 'live' | 'preview' | 'celebration'
+      let isPreviewCelebration = false;
+      let previewRemaining = 10;
+      let previewTimer = null;
+      let finaleInterval = null;
+      let soundEnabled = false;
+      let audioCtx = null;
+      let lastRendered = { d: '', h: '', m: '', s: '' };
+      let liveCelebratedTZs = new Set();
+      let lastTickedSec = null;
+
+      // Update local option label nicely
+      const localOption = tzSelect.querySelector('option[value="local"]');
+      if (localOption) {
+        const shortName = detectedTZ.split('/').pop().replace(/_/g, ' ');
+        localOption.textContent = `Local (${shortName})`;
+      }
+
+      // ----------------------------
+      // Toast helper
+      // ----------------------------
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2600);
+      }
+
+      // ----------------------------
+      // Timezone Calculation Helper
+      // Computes exact UTC epoch timestamp for 2027-01-01 00:00:00 in any IANA timezone
+      // ----------------------------
+      function getResolvedTZ() {
+        return activeTZ === 'local' ? detectedTZ : activeTZ;
+      }
+
+      function getTimeZoneOffsetMs(date, timeZone) {
+        const dtf = new Intl.DateTimeFormat('en-US', {
+          timeZone,
+          hour12: false,
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit'
+        });
+        const parts = dtf.formatToParts(date);
+        const map = {};
+        for (const p of parts) map[p.type] = p.value;
+        const h = map.hour === '24' ? '00' : map.hour;
+        const asUTC = Date.UTC(+map.year, +map.month - 1, +map.day, +h, +map.minute, +map.second);
+        return asUTC - Math.floor(date.getTime() / 1000) * 1000;
+      }
+
+      function getMidnightEpochInTZ(year, timeZone) {
+        const guess = new Date(Date.UTC(year, 0, 1, 0, 0, 0));
+        let offset = getTimeZoneOffsetMs(guess, timeZone);
+        let result = guess.getTime() - offset;
+        // Refine once in case of DST boundary edge
+        const offset2 = getTimeZoneOffsetMs(new Date(result), timeZone);
+        if (offset2 !== offset) {
+          result = guess.getTime() - offset2;
+        }
+        return result;
+      }
+
+      function formatClock(ms, timeZone) {
+        return new Intl.DateTimeFormat('en-US', {
+          timeZone,
+          weekday: 'short',
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit',
+          second: '2-digit'
+        }).format(new Date(ms));
+      }
+
+      // ----------------------------
+      // Web Audio Synthesizer (no external audio assets)
+      // ----------------------------
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) audioCtx = new AudioContextClass();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+
+      function playTick(isAccent = false) {
+        if (!soundEnabled || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(isAccent ? 880 : 520, now);
+        osc.frequency.exponentialRampToValueAtTime(isAccent ? 440 : 280, now + 0.09);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(isAccent ? 0.14 : 0.07, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.16);
+      }
+
+      function playFireworkBoom(intensity = 0.7) {
+        if (!soundEnabled || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        const duration = 0.35 + Math.random() * 0.25;
+        const bufferSize = Math.floor(audioCtx.sampleRate * duration);
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 2.2);
+        }
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(420 + Math.random() * 240, now);
+        filter.frequency.exponentialRampToValueAtTime(90, now + duration);
+
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.11 * intensity, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+        noise.start(now);
+      }
+
+      function playMidnightChime() {
+        if (!soundEnabled || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        // Warm celebratory major 9th arpeggio
+        const notes = [261.63, 329.63, 392.0, 493.88, 523.25, 659.25, 783.99];
+        notes.forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = i < 3 ? 'triangle' : 'sine';
+          const start = now + i * 0.09;
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.0001, start);
+          gain.gain.exponentialRampToValueAtTime(0.085, start + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + 2.4);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(start);
+          osc.stop(start + 2.5);
+        });
+      }
+
+      const soundOnSVG = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>`;
+      const soundOffSVG = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>`;
+
+      soundToggle.addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        if (soundEnabled) {
+          ensureAudio();
+          playTick(true);
+        }
+        soundToggle.classList.toggle('is-active', soundEnabled);
+        soundToggle.setAttribute('aria-pressed', String(soundEnabled));
+        soundIcon.innerHTML = soundEnabled ? soundOnSVG : soundOffSVG;
+        soundLabel.textContent = soundEnabled ? 'Sound On' : 'Sound Off';
+      });
+
+      // ----------------------------
+      // Interactive Fireworks Canvas
+      // ----------------------------
+      let width = 0;
+      let height = 0;
+      let dpr = 1;
+      const stars = [];
+      const rockets = [];
+      const particles = [];
+
+      const PALETTES = [
+        ['#f8e4b0', '#f3d58d', '#d4a64a', '#ffffff'], // Champagne gold
+        ['#ffdfb8', '#f5b971', '#e08b4f', '#fff6e5'], // Warm amber
+        ['#f7d9e3', '#e8a2b8', '#f3d58d', '#ffffff'], // Rose gold
+        ['#d9e6ff', '#a9c7ff', '#f3d58d', '#ffffff'], // Starlight silver-blue
+        ['#e6f5dc', '#c3e6b3', '#f3d58d', '#ffffff']  // Soft mint spark
+      ];
+
+      function resizeCanvas() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        initStars();
+      }
+
+      function initStars() {
+        stars.length = 0;
+        const count = Math.min(130, Math.floor((width * height) / 9500));
+        for (let i = 0; i < count; i++) {
+          stars.push({
+            x: Math.random() * width,
+            y: Math.random() * height * 0.85,
+            r: Math.random() * 1.45 + 0.35,
+            baseAlpha: Math.random() * 0.55 + 0.2,
+            phase: Math.random() * Math.PI * 2,
+            speed: Math.random() * 0.0018 + 0.0006
+          });
+        }
+      }
+
+      function launchRocket(targetX, targetY) {
+        const startX = targetX !== undefined ? targetX + (Math.random() - 0.5) * 40 : width * (0.14 + Math.random() * 0.72);
+        const tx = targetX !== undefined ? targetX : startX + (Math.random() - 0.5) * 120;
+        const ty = targetY !== undefined ? Math.min(targetY, height * 0.72) : height * (0.14 + Math.random() * 0.32);
+        const palette = PALETTES[Math.floor(Math.random() * PALETTES.length)];
+        const travelFrames = 32 + Math.random() * 16;
+
+        rockets.push({
+          x: startX,
+          y: height + 10,
+          vx: (tx - startX) / travelFrames,
+          vy: (ty - (height + 10)) / travelFrames,
+          targetY: ty,
+          palette,
+          trail: []
+        });
+      }
+
+      function explode(x, y, palette) {
+        const style = Math.random();
+        const count = style > 0.65 ? 78 : 54;
+        const baseSpeed = 2.1 + Math.random() * 2.4;
+
+        playFireworkBoom(0.55 + Math.random() * 0.45);
+
+        for (let i = 0; i < count; i++) {
+          let angle, speed;
+          if (style > 0.75) {
+            // Crisp ring burst
+            angle = (Math.PI * 2 * i) / count;
+            speed = baseSpeed * (0.94 + Math.random() * 0.12);
+          } else {
+            angle = Math.random() * Math.PI * 2;
+            speed = baseSpeed * Math.pow(Math.random(), 0.42);
+          }
+
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            alpha: 1,
+            decay: 0.011 + Math.random() * 0.013,
+            gravity: style > 0.4 && style <= 0.65 ? 0.055 : 0.036,
+            drag: 0.968,
+            size: Math.random() * 2.1 + 1.1,
+            color: palette[Math.floor(Math.random() * palette.length)],
+            twinkle: Math.random() > 0.5
+          });
+        }
+      }
+
+      function launchVolley(count = 5) {
+        for (let i = 0; i < count; i++) {
+          setTimeout(() => {
+            launchRocket(
+              width * (0.12 + Math.random() * 0.76),
+              height * (0.14 + Math.random() * 0.34)
+            );
+          }, i * 190);
+        }
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        if (soundEnabled) ensureAudio();
+        launchRocket(e.clientX, e.clientY);
+      });
+
+      let lastAmbientLaunch = 0;
+      function animateSky(ts) {
+        // Soft trail clear preserving subtle sky gradient transparency
+        ctx.clearRect(0, 0, width, height);
+
+        // Draw twinkling stars
+        for (let i = 0; i < stars.length; i++) {
+          const s = stars[i];
+          const alpha = s.baseAlpha + Math.sin(ts * s.speed + s.phase) * 0.22;
+          ctx.fillStyle = `rgba(255, 248, 228, ${Math.max(0.08, Math.min(0.95, alpha))})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Gentle ambient firework every few seconds in live mode
+        const ambientInterval = mode === 'celebration' ? 680 : 3800;
+        if (ts - lastAmbientLaunch > ambientInterval) {
+          lastAmbientLaunch = ts;
+          launchRocket();
+        }
+
+        // Update rockets
+        for (let i = rockets.length - 1; i >= 0; i--) {
+          const r = rockets[i];
+          r.trail.push({ x: r.x, y: r.y });
+          if (r.trail.length > 7) r.trail.shift();
+
+          r.x += r.vx;
+          r.y += r.vy;
+
+          // Draw trail
+          for (let j = 0; j < r.trail.length; j++) {
+            const pt = r.trail[j];
+            const ratio = (j + 1) / r.trail.length;
+            ctx.fillStyle = `rgba(243, 213, 141, ${ratio * 0.5})`;
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, ratio * 1.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.fillStyle = '#fff6dc';
+          ctx.beginPath();
+          ctx.arc(r.x, r.y, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (r.y <= r.targetY) {
+            explode(r.x, r.y, r.palette);
+            rockets.splice(i, 1);
+          }
+        }
+
+        // Update burst particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.vx *= p.drag;
+          p.vy = p.vy * p.drag + p.gravity;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.alpha -= p.decay;
+
+          if (p.alpha <= 0.01) {
+            particles.splice(i, 1);
+            continue;
+          }
+
+          const flicker = p.twinkle ? 0.72 + Math.random() * 0.28 : 1;
+          ctx.globalAlpha = Math.max(0, p.alpha * flicker);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        requestAnimationFrame(animateSky);
+      }
+
+      // ----------------------------
+      // Countdown Rendering
+      // ----------------------------
+      function setDigit(el, key, valueStr) {
+        if (lastRendered[key] !== valueStr) {
+          lastRendered[key] = valueStr;
+          el.textContent = valueStr;
+          el.classList.remove('digit-bump');
+          // Trigger reflow cleanly
+          void el.offsetWidth;
+          el.classList.add('digit-bump');
+        }
+      }
+
+      function pad2(n) {
+        return String(Math.max(0, n)).padStart(2, '0');
+      }
+
+      function showStage(nextMode) {
+        mode = nextMode;
+        countdownStage.classList.toggle('hidden', nextMode !== 'live');
+        countdownStage.classList.toggle('flex', nextMode === 'live');
+        previewStage.classList.toggle('hidden', nextMode !== 'preview');
+        previewStage.classList.toggle('flex', nextMode === 'preview');
+        celebrationStage.classList.toggle('hidden', nextMode !== 'celebration');
+        celebrationStage.classList.toggle('flex', nextMode === 'celebration');
+      }
+
+      function triggerCelebration(isPreview = false) {
+        isPreviewCelebration = isPreview;
+        celebrationKicker.textContent = isPreview
+          ? 'Preview Finale · Welcome to 2027'
+          : `Happy New Year in ${getResolvedTZ().split('/').pop().replace(/_/g, ' ')}`;
+        showStage('celebration');
+        playMidnightChime();
+        launchVolley(7);
+        clearInterval(finaleInterval);
+        finaleInterval = setInterval(() => launchVolley(3), 2400);
+      }
+
+      function updateCountdown() {
+        const tz = getResolvedTZ();
+        const nowMs = Date.now();
+        const start2026 = getMidnightEpochInTZ(2026, tz);
+        const target2027 = getMidnightEpochInTZ(2027, tz);
+        const diffMs = target2027 - nowMs;
+
+        // Year progress calculation
+        const total2026 = Math.max(1, target2027 - start2026);
+        const pct = Math.min(100, Math.max(0, ((nowMs - start2026) / total2026) * 100));
+        yearProgressPct.textContent = `${pct.toFixed(5)}%`;
+        yearProgressFill.style.width = `${pct}%`;
+
+        localClockReadout.textContent = `Now: ${formatClock(nowMs, tz)}`;
+        targetClockReadout.textContent = `Target: ${formatClock(target2027, tz)}`;
+
+        const cityLabel = tz.split('/').pop().replace(/_/g, ' ');
+        targetSubtitle.textContent = `Midnight · January 1, 2027 · ${cityLabel}`;
+        tzActiveNote.textContent = activeTZ === 'local'
+          ? `Local time · ${detectedTZ}`
+          : `Viewing ${tz}`;
+
+        if (mode !== 'live') return;
+
+        if (diffMs <= 0) {
+          setDigit(daysEl, 'd', '00');
+          setDigit(hoursEl, 'h', '00');
+          setDigit(minutesEl, 'm', '00');
+          setDigit(secondsEl, 's', '00');
+          statusLine.textContent = `2027 has already arrived in ${cityLabel}!`;
+          if (!liveCelebratedTZs.has(tz)) {
+            liveCelebratedTZs.add(tz);
+            triggerCelebration(false);
+          }
+          return;
+        }
+
+        const totalSec = Math.floor(diffMs / 1000);
+        const d = Math.floor(totalSec / 86400);
+        const h = Math.floor((totalSec % 86400) / 3600);
+        const m = Math.floor((totalSec % 3600) / 60);
+        const s = totalSec % 60;
+
+        setDigit(daysEl, 'd', pad2(d));
+        setDigit(hoursEl, 'h', pad2(h));
+        setDigit(minutesEl, 'm', pad2(m));
+        setDigit(secondsEl, 's', pad2(s));
+
+        if (totalSec <= 10 && totalSec > 0) {
+          statusLine.textContent = 'Final seconds — get ready to celebrate!';
+          if (lastTickedSec !== totalSec) {
+            lastTickedSec = totalSec;
+            playTick(true);
+          }
+        } else if (totalSec <= 60) {
+          statusLine.textContent = 'Under one minute remaining!';
+          lastTickedSec = null;
+        } else {
+          statusLine.textContent = 'Every second brings us closer. Click anywhere in the sky to launch fireworks.';
+          lastTickedSec = null;
+        }
+      }
+
+      // ----------------------------
+      // Controls & Preview Mode
+      // ----------------------------
+      tzSelect.addEventListener('change', (e) => {
+        activeTZ = e.target.value;
+        clearInterval(finaleInterval);
+        if (mode === 'celebration') {
+          showStage('live');
+        }
+        updateCountdown();
+      });
+
+      previewBtn.addEventListener('click', () => {
+        if (soundEnabled) ensureAudio();
+        clearInterval(previewTimer);
+        clearInterval(finaleInterval);
+        previewRemaining = 10;
+        showStage('preview');
+        renderPreviewNumber();
+
+        previewTimer = setInterval(() => {
+          previewRemaining -= 1;
+          if (previewRemaining <= 0) {
+            clearInterval(previewTimer);
+            triggerCelebration(true);
+          } else {
+            renderPreviewNumber();
+          }
+        }, 1000);
+      });
+
+      function renderPreviewNumber() {
+        finaleNumber.textContent = String(previewRemaining);
+        finaleNumber.classList.remove('finale-pulse');
+        void finaleNumber.offsetWidth;
+        finaleNumber.classList.add('finale-pulse');
+        playTick(previewRemaining <= 3);
+        if (previewRemaining <= 3) launchRocket();
+      }
+
+      function exitToLive() {
+        clearInterval(previewTimer);
+        clearInterval(finaleInterval);
+        isPreviewCelebration = false;
+        showStage('live');
+        updateCountdown();
+      }
+
+      cancelPreviewBtn.addEventListener('click', exitToLive);
+      backLiveBtn.addEventListener('click', exitToLive);
+
+      launchVolleyBtn.addEventListener('click', () => {
+        if (soundEnabled) ensureAudio();
+        launchVolley(6);
+      });
+
+      moreFireworksBtn.addEventListener('click', () => {
+        if (soundEnabled) ensureAudio();
+        launchVolley(9);
+      });
+
+      shareBtn.addEventListener('click', async () => {
+        const tz = getResolvedTZ();
+        const cityLabel = tz.split('/').pop().replace(/_/g, ' ');
+        const msg = `${daysEl.textContent}d ${hoursEl.textContent}h ${minutesEl.textContent}m ${secondsEl.textContent}s until New Year's Day 2027 in ${cityLabel}!`;
+        try {
+          await navigator.clipboard.writeText(msg);
+          showToast('Countdown copied to clipboard');
+        } catch {
+          showToast(msg);
+        }
+      });
+
+      // ----------------------------
+      // 2027 Wishes List (localStorage)
+      // ----------------------------
+      const WISHES_KEY = 'nye_2027_wishes_v1';
+      let wishes = [];
+
+      function loadWishes() {
+        try {
+          const raw = localStorage.getItem(WISHES_KEY);
+          wishes = raw ? JSON.parse(raw) : [];
+          if (!Array.isArray(wishes)) wishes = [];
+        } catch {
+          wishes = [];
+        }
+      }
+
+      function saveWishes() {
+        try {
+          localStorage.setItem(WISHES_KEY, JSON.stringify(wishes));
+        } catch {}
+      }
+
+      function renderWishes() {
+        wishesList.innerHTML = '';
+        wishesCount.textContent = wishes.length ? `(${wishes.length})` : '';
+        wishesEmpty.classList.toggle('hidden', wishes.length > 0);
+
+        wishes.forEach((item, idx) => {
+          const li = document.createElement('li');
+          li.className = 'flex items-center justify-between gap-3 rounded-xl bg-[rgba(255,250,235,0.04)] border border-[rgba(243,213,141,0.14)] px-3.5 py-2.5 text-sm';
+
+          const textSpan = document.createElement('span');
+          textSpan.className = 'text-[#f7f4ec] break-words min-w-0';
+          textSpan.textContent = item;
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'text-[#8f9ab2] hover:text-[#f3d58d] text-xs shrink-0 cursor-pointer';
+          delBtn.setAttribute('aria-label', `Remove wish: ${item}`);
+          delBtn.textContent = 'Remove';
+          delBtn.addEventListener('click', () => {
+            wishes.splice(idx, 1);
+            saveWishes();
+            renderWishes();
+          });
+
+          li.appendChild(textSpan);
+          li.appendChild(delBtn);
+          wishesList.appendChild(li);
+        });
+      }
+
+      wishesBtn.addEventListener('click', () => {
+        wishesModal.classList.remove('hidden');
+        wishInput.focus();
+      });
+
+      closeWishesBtn.addEventListener('click', () => wishesModal.classList.add('hidden'));
+      wishesModal.addEventListener('click', (e) => {
+        if (e.target === wishesModal) wishesModal.classList.add('hidden');
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !wishesModal.classList.contains('hidden')) {
+          wishesModal.classList.add('hidden');
+        }
+      });
+
+      wishForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = wishInput.value.trim();
+        if (!val) return;
+        wishes.unshift(val);
+        saveWishes();
+        renderWishes();
+        wishInput.value = '';
+        launchRocket();
+      });
+
+      // ----------------------------
+      // Init
+      // ----------------------------
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+      loadWishes();
+      renderWishes();
+      updateCountdown();
+      setInterval(updateCountdown, 250);
+
+      // Gentle welcome spark
+      setTimeout(() => launchVolley(2), 450);
+      requestAnimationFrame(animateSky);
+    })();
+  </script>
+</body>
+</html>
